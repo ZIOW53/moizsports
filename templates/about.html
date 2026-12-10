@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}About{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>About {{ app_name }}</h1>
+        <p class="page-subtitle">Personal Sports Performance Tracker &amp; Analytics Dashboard</p>
+    </div>
+</section>
+
+<div class="info-grid">
+    <article class="panel">
+        <h2 class="section-title">Project Purpose</h2>
+        <p>
+            <strong>{{ app_name }}</strong> is a personal performance tracking system built specifically for
+            <strong>Running</strong> and <strong>Swimming</strong>. It records daily distance and duration,
+            automatically calculates pace and speed, tracks daily, monthly, and yearly progress, generates
+            visual Matplotlib charts, and estimates future performance trends from real historical records.
+        </p>
+        <p class="mt-sm">
+            All workout logs and settings are stored locally in an SQLite database on your machine—giving you
+            full ownership of your training data without cloud lock-in.
+        </p>
+    </article>
+
+    <article class="panel">
+        <h2 class="section-title">Developer Information</h2>
+        <dl class="detail-list">
+            <div class="detail-row">
+                <dt>Project Name</dt>
+                <dd>{{ app_name }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Developer</dt>
+                <dd>{{ developer_name }}</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Tracked Sports</dt>
+                <dd>Running &amp; Swimming</dd>
+            </div>
+            <div class="detail-row">
+                <dt>Storage</dt>
+                <dd>Local Persistent SQLite Database</dd>
+            </div>
+        </dl>
+    </article>
+</div>
+
+<section class="panel mt-md">
+    <h2 class="section-title">Technology Stack</h2>
+    <div class="tech-grid">
+        <div class="tech-item">
+            <span class="tech-category">Frontend</span>
+            <strong>HTML5, CSS3, Vanilla JavaScript</strong>
+            <p>Minimal responsive interface with crisp borders and zero heavy frontend frameworks.</p>
+        </div>
+        <div class="tech-item">
+            <span class="tech-category">Backend</span>
+            <strong>Python &amp; Flask</strong>
+            <p>Clean server-side routing, input validation, and CSV export.</p>
+        </div>
+        <div class="tech-item">
+            <span class="tech-category">Data &amp; Forecasting</span>
+            <strong>Pandas, NumPy, Matplotlib</strong>
+            <p>Daily/monthly/yearly analytics, dynamic performance graphs, and statistical trend forecasts.</p>
+        </div>
+        <div class="tech-item">
+            <span class="tech-category">Database</span>
+            <strong>SQLite</strong>
+            <p>Lightweight, zero-configuration relational database with parameterized SQL queries.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ settings.theme }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }}{% endblock %} — {{ app_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="mobile-header">
+        <button
+            type="button"
+            class="menu-toggle"
+            id="sidebarToggle"
+            aria-label="Open navigation menu"
+            aria-expanded="false"
+        >
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <a href="{{ url_for('home') }}" class="mobile-brand">{{ app_name }}</a>
+    </header>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+            <div class="sidebar-header">
+                <a href="{{ url_for('home') }}" class="brand-logo">{{ app_name }}</a>
+                <p class="brand-subtitle">Sports Performance Tracker</p>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul class="nav-list">
+                    <li>
+                        <a
+                            href="{{ url_for('home') }}"
+                            class="nav-link {% if active_page == 'home' %}active{% endif %}"
+                        >
+                            Home
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="{{ url_for('analysis_page') }}"
+                            class="nav-link {% if active_page == 'analysis' %}active{% endif %}"
+                        >
+                            Analysis
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="{{ url_for('mode') }}"
+                            class="nav-link {% if active_page == 'mode' %}active{% endif %}"
+                        >
+                            Mode
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="{{ url_for('about') }}"
+                            class="nav-link {% if active_page == 'about' %}active{% endif %}"
+                        >
+                            About
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="{{ url_for('connect') }}"
+                            class="nav-link {% if active_page == 'connect' %}active{% endif %}"
+                        >
+                            Connect
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="badge-outline">Running &amp; Swimming</span>
+                <p class="footer-meta">Built by {{ developer_name }}</p>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-stack" role="status" aria-live="polite">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                <span>{{ message }}</span>
+                                <button type="button" class="alert-close" aria-label="Dismiss message">&times;</button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

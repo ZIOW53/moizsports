@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Performance Dashboard</h1>
+        <p class="page-subtitle">Log daily Running &amp; Swimming sessions and track automatic performance metrics.</p>
+    </div>
+    <div class="sport-switcher" role="group" aria-label="Filter dashboard by sport">
+        <a href="{{ url_for('home', sport='All') }}" class="btn btn-sm {% if sport_filter == 'All' %}btn-primary{% else %}btn-secondary{% endif %}">All Sports</a>
+        <a href="{{ url_for('home', sport='Running') }}" class="btn btn-sm {% if sport_filter == 'Running' %}btn-primary{% else %}btn-secondary{% endif %}">Running</a>
+        <a href="{{ url_for('home', sport='Swimming') }}" class="btn btn-sm {% if sport_filter == 'Swimming' %}btn-primary{% else %}btn-secondary{% endif %}">Swimming</a>
+    </div>
+</section>
+
+<!-- Summary KPI Cards -->
+<section aria-label="Performance statistics">
+    <div class="stats-grid">
+        <article class="stat-card">
+            <span class="stat-label">Total Distance</span>
+            <p class="stat-value">
+                {% if summary.has_data %}{{ fmt_num(summary.total_distance) }} km{% else %}0 km{% endif %}
+            </p>
+            <p class="stat-sub">
+                Growth (MoM): <strong>{{ fmt_growth(summary.distance_growth_pct) }}</strong>
+            </p>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">Training Sessions</span>
+            <p class="stat-value">{{ summary.total_sessions }}</p>
+            <p class="stat-sub">
+                Total Time: {{ fmt_duration(summary.total_time_seconds) if summary.has_data else '--' }}
+            </p>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">Average Distance</span>
+            <p class="stat-value">
+                {% if summary.has_data %}{{ fmt_num(summary.avg_distance) }} km{% else %}--{% endif %}
+            </p>
+            <p class="stat-sub">Per training session</p>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">Average Time</span>
+            <p class="stat-value">
+                {% if summary.has_data %}{{ fmt_duration(summary.avg_time_seconds) }}{% else %}--{% endif %}
+            </p>
+            <p class="stat-sub">
+                Avg Speed: {% if summary.has_data %}{{ fmt_num(summary.avg_speed_kmh) }} km/h{% else %}--{% endif %}
+            </p>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">Average Pace</span>
+            <p class="stat-value">{{ fmt_pace(summary.avg_pace_min_per_km) }}</p>
+            <p class="stat-sub">Distance-weighted average</p>
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">Best Performance (Fastest Pace)</span>
+            {% if summary.best_performance %}
+                <p class="stat-value">{{ fmt_pace(summary.best_performance.pace_min_per_km) }}</p>
+                <p class="stat-sub">
+                    {{ summary.best_performance.sport }} &bull; {{ fmt_num(summary.best_performance.distance_km) }} km on {{ summary.best_performance.date }}
+                </p>
+            {% else %}
+                <p class="stat-value">--</p>
+                <p class="stat-sub">Add a session to set a record</p>
+            {% endif %}
+        </article>
+
+        <article class="stat-card">
+            <span class="stat-label">Latest Record</span>
+            {% if summary.latest_record %}
+                <p class="stat-value">{{ fmt_num(summary.latest_record.distance_km) }} km</p>
+                <p class="stat-sub">
+                    {{ summary.latest_record.sport }} &bull; {{ fmt_duration(summary.latest_record.total_seconds) }} &bull; {{ summary.latest_record.date }}
+                </p>
+            {% else %}
+                <p class="stat-value">--</p>
+                <p class="stat-sub">No records logged yet</p>
+            {% endif %}
+        </article>
+    </div>
+</section>
+
+<!-- Add Performance Record Form -->
+<section class="panel mt-md">
+    <h2 class="section-title">Add Performance Record</h2>
+    <p class="field-hint">One session is stored per date. Pace and speed are calculated automatically.</p>
+
+    <form method="POST" action="{{ url_for('home') }}">
+        <div class="form-grid four-col">
+            <div class="form-group">
+                <label for="recordDate">Date</label>
+                <input type="date" id="recordDate" name="date" required>
+            </div>
+
+            <div class="form-group">
+                <label for="sport">Sport</label>
+                <select id="sport" name="sport" required>
+                    {% for item in allowed_sports %}
+                        <option value="{{ item }}" {% if sport_filter == item %}selected{% endif %}>{{ item }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="distance_km">Distance (km)</label>
+                <input
+                    type="number"
+                    id="distance_km"
+                    name="distance_km"
+                    step="0.01"
+                    min="0.01"
+                    max="500"
+                    placeholder="e.g. 5.00"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label>Time (H : M : S)</label>
+                <div class="time-inputs-row">
+                    <input type="number" name="hours" min="0" max="99" value="0" aria-label="Hours" placeholder="HH">
+                    <input type="number" name="minutes" min="0" max="59" value="0" aria-label="Minutes" placeholder="MM">
+                    <input type="number" name="seconds" min="0" max="59" value="0" aria-label="Seconds" placeholder="SS">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Add Record</button>
+        </div>
+    </form>
+</section>
+
+<!-- Search, Filter & Records Table -->
+<section class="panel mt-md">
+    <div class="section-header-row">
+        <div>
+            <h2 class="section-title">Performance Records ({{ total_filtered }})</h2>
+            <p class="field-hint">Search by exact date, filter by date range, or export your records to CSV.</p>
+        </div>
+        <a
+            href="{{ url_for('export_csv', sport=sport_filter, search_date=search_date, start_date=start_date, end_date=end_date) }}"
+            class="btn btn-secondary btn-sm"
+        >
+            Export CSV
+        </a>
+    </div>
+
+    <form method="GET" action="{{ url_for('home') }}" class="filter-bar mb-md">
+        <div class="form-group">
+            <label for="filterSport">Sport</label>
+            <select id="filterSport" name="sport">
+                <option value="All" {% if sport_filter == 'All' %}selected{% endif %}>All Sports</option>
+                {% for item in allowed_sports %}
+                    <option value="{{ item }}" {% if sport_filter == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="searchDate">Exact Date</label>
+            <input type="date" id="searchDate" name="search_date" value="{{ search_date }}">
+        </div>
+
+        <div class="form-group">
+            <label for="startDate">From Date</label>
+            <input type="date" id="startDate" name="start_date" value="{{ start_date }}">
+        </div>
+
+        <div class="form-group">
+            <label for="endDate">To Date</label>
+            <input type="date" id="endDate" name="end_date" value="{{ end_date }}">
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+            <a href="{{ url_for('home') }}" class="btn btn-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+
+    {% if records %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Sport</th>
+                        <th>Distance</th>
+                        <th>Time</th>
+                        <th>Avg Speed</th>
+                        <th>Pace</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in records %}
+                        <tr>
+                            <td class="mono">{{ rec.date }}</td>
+                            <td><span class="sport-pill">{{ rec.sport }}</span></td>
+                            <td class="mono">{{ fmt_num(rec.distance_km) }} km</td>
+                            <td class="mono">{{ fmt_duration(rec.total_seconds) }}</td>
+                            <td class="mono">{{ fmt_num(rec.speed_kmh) }} km/h</td>
+                            <td class="mono">{{ fmt_pace(rec.pace_min_per_km) }}</td>
+                            <td>
+                                <div class="table-actions">
+                                    <a href="{{ url_for('edit_record', record_id=rec.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('delete_record', record_id=rec.id) }}"
+                                        data-confirm="Delete the {{ rec.sport }} record on {{ rec.date }}? This cannot be undone."
+                                    >
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_pages > 1 %}
+            <nav class="pagination" aria-label="Records pagination">
+                <span>Page {{ page }} of {{ total_pages }} ({{ total_filtered }} records)</span>
+                <div class="table-actions">
+                    {% if page > 1 %}
+                        <a
+                            href="{{ url_for('home', page=page-1, sport=sport_filter, search_date=search_date, start_date=start_date, end_date=end_date) }}"
+                            class="btn btn-secondary btn-sm"
+                        >
+                            Previous
+                        </a>
+                    {% endif %}
+                    {% if page < total_pages %}
+                        <a
+                            href="{{ url_for('home', page=page+1, sport=sport_filter, search_date=search_date, start_date=start_date, end_date=end_date) }}"
+                            class="btn btn-secondary btn-sm"
+                        >
+                            Next
+                        </a>
+                    {% endif %}
+                </div>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <strong>No performance records match your current view</strong>
+            <p>Add a new Running or Swimming session above, or clear active filters.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

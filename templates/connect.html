@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Connect{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Connect</h1>
+        <p class="page-subtitle">Configurable contact links for {{ developer_name }}.</p>
+    </div>
+</section>
+
+<div class="connect-grid">
+    {% for item in connect_links %}
+        <article class="panel connect-card">
+            <div class="connect-card-top">
+                <h2 class="section-title">{{ item.platform }}</h2>
+                {% if not item.configured %}
+                    <span class="tag-muted">Placeholder</span>
+                {% endif %}
+            </div>
+            <p class="connect-desc">{{ item.label }}</p>
+            <p class="connect-handle mono">{{ item.handle }}</p>
+
+            {% if item.configured %}
+                <a
+                    href="{{ item.url }}"
+                    class="btn btn-primary btn-sm"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Open {{ item.platform }}
+                </a>
+            {% else %}
+                <span class="btn btn-secondary btn-sm btn-disabled" aria-disabled="true">
+                    Set link in config.py
+                </span>
+            {% endif %}
+        </article>
+    {% endfor %}
+</div>
+
+{% endblock %}

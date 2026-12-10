@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Performance Analysis &amp; Predictions</h1>
+        <p class="page-subtitle">Historical Pandas/NumPy breakdowns, Matplotlib charts, and statistical forecasting.</p>
+    </div>
+</section>
+
+<!-- Filter Controls -->
+<section class="panel">
+    <form method="GET" action="{{ url_for('analysis_page') }}" class="filter-bar">
+        <div class="form-group">
+            <label for="analysisSport">Sport</label>
+            <select id="analysisSport" name="sport">
+                <option value="All" {% if sport_filter == 'All' %}selected{% endif %}>All Sports</option>
+                {% for item in allowed_sports %}
+                    <option value="{{ item }}" {% if sport_filter == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="timeframe">Timeframe</label>
+            <select id="timeframe" name="timeframe">
+                <option value="all" {% if timeframe == 'all' %}selected{% endif %}>All Time</option>
+                <option value="daily" {% if timeframe == 'daily' %}selected{% endif %}>Daily (Last 30 Days)</option>
+                <option value="monthly" {% if timeframe == 'monthly' %}selected{% endif %}>Monthly (Last 12 Months)</option>
+                <option value="yearly" {% if timeframe == 'yearly' %}selected{% endif %}>Yearly (All Years)</option>
+                <option value="custom" {% if timeframe == 'custom' %}selected{% endif %}>Custom Date Range</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="analysisStart">Start Date (Custom)</label>
+            <input type="date" id="analysisStart" name="start_date" value="{{ start_date }}">
+        </div>
+
+        <div class="form-group">
+            <label for="analysisEnd">End Date (Custom)</label>
+            <input type="date" id="analysisEnd" name="end_date" value="{{ end_date }}">
+        </div>
+
+        <div class="form-group">
+            <label for="predSport">Forecast Sport</label>
+            <select id="predSport" name="pred_sport">
+                {% for item in allowed_sports %}
+                    <option value="{{ item }}" {% if pred_sport == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary btn-sm">Update Analysis</button>
+            <a href="{{ url_for('analysis_page') }}" class="btn btn-secondary btn-sm">Reset</a>
+        </div>
+    </form>
+</section>
+
+<!-- Visual Analytics (Graphs 1 to 6) -->
+<section class="mt-md">
+    <h2 class="section-title">Performance Graphs</h2>
+    {% if has_records %}
+        <div class="graphs-grid">
+            {% if chart_files.distance_over_time %}
+                <article class="graph-card">
+                    <h3>1. Distance Over Time</h3>
+                    <img src="{{ url_for('static', filename='graphs/' + chart_files.distance_over_time) }}?v={{ cache_buster }}" alt="Distance Over Time chart">
+                </article>
+            {% endif %}
+
+            {% if chart_files.time_over_time %}
+                <article class="graph-card">
+                    <h3>2. Training Time Over Time</h3>
+                    <img src="{{ url_for('static', filename='graphs/' + chart_files.time_over_time) }}?v={{ cache_buster }}" alt="Training Time Over Time chart">
+                </article>
+            {% endif %}
+
+            {% if chart_files.pace_over_time %}
+                <article class="graph-card">
+                    <h3>3. Average Pace Over Time</h3>
+                    <img src="{{ url_for('static', filename='graphs/' + chart_files.pace_over_time) }}?v={{ cache_buster }}" alt="Average Pace Over Time chart">
+                </article>
+            {% endif %}
+
+            {% if chart_files.daily_performance %}
+                <article class="graph-card">
+                    <h3>4. Daily Performance</h3>
+                    <img src="{{ url_for('static', filename='graphs/' + chart_files.daily_performance) }}?v={{ cache_buster }}" alt="Daily Performance chart">
+                </article>
+            {% endif %}
+
+            {% if chart_files.monthly_comparison %}
+                <article class="graph-card">
+                    <h3>5. Monthly Performance Comparison</h3>
+                    <img src="{{ url_for('static', filename='graphs/' + chart_files.monthly_comparison) }}?v={{ cache_buster }}" alt="Monthly Performance Comparison chart">
+                </article>
+            {% endif %}
+
+            {% if chart_files.yearly_comparison %}
+                <article class="graph-card">
+                    <h3>6. Yearly Performance Comparison</h3>
+                    <img src="{{ url_for('static', filename='graphs/' + chart_files.yearly_comparison) }}?v={{ cache_buster }}" alt="Yearly Performance Comparison chart">
+                </article>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <strong>No records available for the selected filter</strong>
+            <p>Add sessions on the Home dashboard or adjust your timeframe/sport filter to view graphs.</p>
+        </div>
+    {% endif %}
+</section>
+
+<!-- Future Predictions Section -->
+<section class="panel mt-md">
+    <div class="section-header-row">
+        <div>
+            <h2 class="section-title">Future Performance Estimates — {{ predictions.sport_label }}</h2>
+            <p class="field-hint">
+                <strong>Notice:</strong> All forecasts below are <strong>statistical estimates</strong> derived from your SQLite history, not guaranteed outcomes.
+            </p>
+        </div>
+        <span class="badge-outline">Statistical Estimate</span>
+    </div>
+
+    {% if predictions.sufficient_data %}
+        <div class="stats-grid">
+            <article class="stat-card">
+                <span class="stat-label">Estimated Next Month Distance</span>
+                <p class="stat-value">{{ fmt_num(predictions.next_month_distance_km) }} km</p>
+                <p class="stat-sub">{{ predictions.monthly_predictions[0].month }} (Estimate)</p>
+            </article>
+
+            <article class="stat-card">
+                <span class="stat-label">Estimated Next 3 Months Total</span>
+                <p class="stat-value">{{ fmt_num(predictions.next_3_months_distance_km) }} km</p>
+                <p class="stat-sub">Combined 3-month forecast</p>
+            </article>
+
+            <article class="stat-card">
+                <span class="stat-label">Estimated Future Pace</span>
+                <p class="stat-value">{{ fmt_pace(predictions.estimated_future_pace) }}</p>
+                <p class="stat-sub">Projected {{ predictions.sport_label }} pace</p>
+            </article>
+
+            <article class="stat-card">
+                <span class="stat-label">Expected Volume Change</span>
+                <p class="stat-value">{{ fmt_growth(predictions.expected_growth_pct) }}</p>
+                <p class="stat-sub">Next month vs. latest recorded month</p>
+            </article>
+        </div>
+
+        {% if chart_files.historical_vs_prediction %}
+            <div class="graph-card mt-md">
+                <h3>7. Historical Progress vs. Future Prediction ({{ predictions.sport_label }})</h3>
+                <img
+                    src="{{ url_for('static', filename='graphs/' + chart_files.historical_vs_prediction) }}?v={{ cache_buster }}"
+                    alt="Historical Progress vs Future Prediction chart"
+                >
+            </div>
+        {% endif %}
+
+        <div class="info-grid mt-md">
+            <div>
+                <h3 class="subsection-title">Historical Monthly Performance (Actual)</h3>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Actual Distance</th>
+                                <th>Sessions</th>
+                                <th>Actual Pace</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for h in predictions.historical_monthly %}
+                                <tr>
+                                    <td class="mono">{{ h.month }}</td>
+                                    <td class="mono">{{ fmt_num(h.total_distance) }} km</td>
+                                    <td class="mono">{{ h.sessions }}</td>
+                                    <td class="mono">{{ fmt_pace(h.avg_pace) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <h3 class="subsection-title">Predicted Monthly Progress (Estimates)</h3>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Month (Est.)</th>
+                                <th>Est. Distance</th>
+                                <th>Expected Range</th>
+                                <th>Est. Pace</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in predictions.monthly_predictions %}
+                                <tr>
+                                    <td class="mono">{{ p.month }}</td>
+                                    <td class="mono"><strong>{{ fmt_num(p.predicted_distance_km) }} km</strong></td>
+                                    <td class="mono">{{ fmt_num(p.lower_bound_km) }} – {{ fmt_num(p.upper_bound_km) }} km</td>
+                                    <td class="mono">{{ fmt_pace(p.predicted_pace_min_per_km) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="alert alert-warning">
+            <span>{{ predictions.warning_message }}</span>
+        </div>
+    {% endif %}
+
+    <div class="methodology-box mt-md">
+        <strong>How Predictions Are Calculated:</strong>
+        <p>{{ predictions.methodology }}</p>
+    </div>
+</section>
+
+<!-- Daily, Monthly, and Yearly Analysis Tables -->
+<section class="panel mt-md">
+    <h2 class="section-title">Daily Analysis</h2>
+    {% if daily_rows %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Sport</th>
+                        <th>Daily Distance</th>
+                        <th>Daily Time</th>
+                        <th>Daily Pace</th>
+                        <th>Distance Change</th>
+                        <th>Pace Change</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in daily_rows %}
+                        <tr>
+                            <td class="mono">{{ row.date }}</td>
+                            <td><span class="sport-pill">{{ row.sport }}</span></td>
+                            <td class="mono">{{ fmt_num(row.distance_km) }} km</td>
+                            <td class="mono">{{ fmt_duration(row.total_seconds) }}</td>
+                            <td class="mono">{{ fmt_pace(row.pace_min_per_km) }}</td>
+                            <td class="mono">{{ fmt_growth(row.distance_change_pct) }}</td>
+                            <td class="mono">
+                                {% if row.pace_change_min is not none %}
+                                    {% if row.pace_change_min > 0 %}+{% endif %}{{ fmt_num(row.pace_change_min) }} min/km
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="field-hint">No daily records available for this filter.</p>
+    {% endif %}
+</section>
+
+<section class="panel mt-md">
+    <h2 class="section-title">Monthly Analysis</h2>
+    {% if monthly_rows %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Total Distance</th>
+                        <th>Sessions</th>
+                        <th>Avg Distance</th>
+                        <th>Avg Pace</th>
+                        <th>Month-to-Month Growth</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in monthly_rows %}
+                        <tr>
+                            <td class="mono">{{ row.month }}</td>
+                            <td class="mono">{{ fmt_num(row.total_distance) }} km</td>
+                            <td class="mono">{{ row.sessions }}</td>
+                            <td class="mono">{{ fmt_num(row.avg_distance) }} km</td>
+                            <td class="mono">{{ fmt_pace(row.avg_pace) }}</td>
+                            <td class="mono">{{ fmt_growth(row.growth_pct) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="field-hint">No monthly summaries available yet.</p>
+    {% endif %}
+</section>
+
+<section class="panel mt-md">
+    <div class="section-header-row">
+        <h2 class="section-title">Yearly Analysis</h2>
+        {% if best_year %}
+            <span class="badge-outline">
+                Best Year: {{ best_year.year }} ({{ fmt_num(best_year.total_distance) }} km)
+            </span>
+        {% endif %}
+    </div>
+
+    {% if yearly_rows %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Year</th>
+                        <th>Total Distance</th>
+                        <th>Sessions</th>
+                        <th>Avg Distance</th>
+                        <th>Avg Pace</th>
+                        <th>Year-to-Year Growth</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in yearly_rows %}
+                        <tr>
+                            <td class="mono">
+                                <strong>{{ row.year }}</strong>
+                                {% if row.is_best %}<span class="tag-muted">Best</span>{% endif %}
+                            </td>
+                            <td class="mono">{{ fmt_num(row.total_distance) }} km</td>
+                            <td class="mono">{{ row.sessions }}</td>
+                            <td class="mono">{{ fmt_num(row.avg_distance) }} km</td>
+                            <td class="mono">{{ fmt_pace(row.avg_pace) }}</td>
+                            <td class="mono">{{ fmt_growth(row.growth_pct) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="field-hint">No yearly summaries available yet.</p>
+    {% endif %}
+</section>
+{% endblock %}

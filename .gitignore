@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+database/sports.db
+static/graphs/*.png
+.vscode/
+
+.venv/
+
+.venv/
