@@ -8,3 +8,5 @@ static/graphs/*.png
 .venv/
 
 .venv/
+
+.venv/
